@@ -7,7 +7,9 @@ def request(path,payload=None,headers=None):
  with urllib.request.urlopen(req,timeout=30) as r:return r.status,r.read(),dict(r.headers)
 def main():
  assert json.loads(request('/api/health')[1])['status']=='ok'
- assert len(json.loads(request('/api/stations')[1])['stations'])==36
+ metadata=json.loads(request('/api/stations')[1])
+ assert len(metadata['stations'])==178 and len(metadata['datasets'])==4
+ assert len(json.loads(request('/api/datasets')[1])['datasets'])==4
  for path in ['/','/demo','/app.js','/style.css','/api/config']:
   assert request(path)[0]==200
  for payload in [dict(station_id='010203',start='2025-01-01',end='2025-01-01',config={'array_Wp':-1}),dict(station_id='010203',start='2024-01-01',end='2024-01-02')]:
@@ -22,7 +24,7 @@ def main():
  for table in ['summary','daily','half_hourly','inputs']:
   status,body,headers=request('/api/experiments/'+item['id']+'/'+table+'.csv')
   rows=list(csv.DictReader(io.StringIO(body.decode('utf-8'))));assert len(rows)==len(item[table]);assert 'attachment' in headers['Content-Disposition']
- print('HTTP checks passed: health, 36 wells, config, frontend assets, invalid requests, local-origin checks, saved-run retrieval, four CSV exports.')
+ print('HTTP checks passed: health, 178 stations / four regions, config, frontend assets, invalid requests, local-origin checks, saved-run retrieval, four CSV exports.')
 
  status,body,_=request('/api/experiments/'+item['id']+'/state?timestamp=2025-01-01T19%3A00&policy=P2')
  state=json.loads(body);assert state['timestamp_IST']=='2025-01-01T19:00:00+05:30';assert state['state']['depth_m']==state['input']['groundwater_depth_m_assumed'];assert state['status']=='OFF'
@@ -47,8 +49,8 @@ def main():
  print('Hourly plan HTTP checks passed: generation, persistence, 24-row CSV and frontend asset.')
 
  assert len(json.loads(request('/api/models')[1])['models'])==7
- caps=json.loads(request('/api/capabilities')[1]);assert caps['weather_forecast'] is False and caps['bearing_recordings'] is False
- fleet=json.loads(request('/api/fleet')[1]);assert len(fleet['stations'])==36
+ caps=json.loads(request('/api/capabilities')[1]);assert caps['weather_forecast'] is True and caps['groundwater_forecast'] is False and caps['bearing_recordings'] is False
+ fleet=json.loads(request('/api/fleet')[1]);assert len(fleet['stations'])==178
  assert request('/')[1]==request('/demo')[1]
  assert b'<iframe' not in request('/demo')[1]
  assert request('/unified.js')[0]==200
@@ -57,8 +59,9 @@ def main():
  print('Unified original pages, seven models, truthful capabilities, fleet and surface compatibility checks passed.')
 
  stations=json.loads(request('/api/stations')[1])['stations']
- assert sum(s['replay_available'] for s in stations)==35
+ assert sum(s['replay_available'] for s in stations)==105
+ assert sum(s['replay_available'] for s in stations if s['region']=='bengaluru')==35
  assert next(s for s in stations if s['id']=='010317')['first_complete_day'] is None
- print('Source coverage checks passed: 35 replayable wells; six-record well correctly unavailable.')
+ print('Source coverage checks passed: 105 replayable stations, including 35 Bengaluru wells; unsupported stations unavailable.')
 
 if __name__=='__main__':main()

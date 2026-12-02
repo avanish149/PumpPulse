@@ -71,7 +71,9 @@ class ParameterTests(unittest.TestCase):
   depths=[]
   for station in self.store.stations:
    if not station['replay_available']:
-    self.assertEqual(station['id'],'010317');self.assertEqual(station['rows'],6)
+    self.assertTrue(station['replay_unavailable_reason'])
+    if station['region']=='bengaluru':
+     self.assertEqual(station['id'],'010317');self.assertEqual(station['rows'],6)
     with self.assertRaises(ValueError):self.store.prepare(station['id'],station['start'],station['start'])
     continue
    day=station['first_complete_day']

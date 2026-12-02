@@ -17,3 +17,5 @@ The same form and saved-run selector move between their destinations without dup
 Live Monitoring and Bearing Analysis are removed from navigation: there is no physical sensor or bearing-recording connection. Fleet Intelligence is removed from the interface; its backend endpoint remains compatible. Saved runs are available from Overview and Reports. Existing links to the former page hashes still resolve to the appropriate new section.
 
 Direct links: `#home`, `#atlas`, `#setup`, `#simulation`, `#policies`, `#results`, `#reports`. Section links include `#atlas-station`, `#setup-models`, `#simulation-engineering`, `#policies-schedule` and `#results-validation`.
+
+Weather forecasts are under **Policies & Schedule → Hourly schedule**. The top panel fetches a future-day forecast; the historical replay planner remains below it. No extra top-level tab is required.

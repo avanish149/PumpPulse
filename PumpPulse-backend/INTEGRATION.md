@@ -16,7 +16,7 @@ The original sidebar and the main entry now render the same application. There i
 | 3D Pump Twin | Shared backend timestep or the executed recommended schedule trace |
 | Engineering Performance | Electrical/hydraulic power, head, flow and efficiencies from that same timestep |
 | Live Monitoring | Same historical virtual state; no physical sensor feed is claimed |
-| Forecast & Schedule | Backend hourly planner; unavailable live weather forecasts are clearly identified |
+| Forecast & Schedule | Historical hourly planner plus on-demand future weather scenario planner |
 | Season Time Machine | Saved backend replay with daily chart and continuous timeline |
 | Water-Life Ledger | Same trajectory, including policy switches, energy, stress components and reasons |
 | Policy Arena | Four backend policy results from identical inputs |
@@ -33,7 +33,7 @@ Generate a recommendation on Forecast & Schedule and select **View recommended s
 
 ## Scope
 
-The seven original designs have backend calculations but retain assumed specifications and conceptual geometry, not manufacturer curves. Surface designs reject groundwater lifts beyond the assumed 7 m suction limit. Actual forecast, IoT and vibration data remain unavailable. 35 wells have complete-day coverage; well 010317 has only six records and is disabled for replay. All active groundwater/solar simulation inputs are from the connected Bengaluru datasets; Nashik and other regions are not activated.
+The seven original designs have backend calculations but retain assumed specifications and conceptual geometry, not manufacturer curves. Surface designs reject groundwater lifts beyond the assumed 7 m suction limit. Open-Meteo weather forecasts are available on request; live IoT and vibration data remain unavailable. 35 wells have complete-day coverage; well 010317 has only six records and is disabled for replay. Active regions are Bengaluru, Hisar, Chandigarh and Delhi, each using its matching solar series. Nashik and the other older regional files remain inactive. See DATASET_INTEGRATION.md for coverage and source handling.
 
 ## Verification
 
@@ -44,3 +44,11 @@ The repository distribution excludes local saved experiments, databases, install
 ## Atlas and mechanical layout
 
 India Atlas starts with the original offline India/state boundary geometry. Click Bengaluru/Karnataka or choose Bengaluru wells; +/− zoom around the selected well. Search IDs or select markers, then configure or run the selected well. Mechanical Parameters uses a full-width form with grouped pump/dataset, installation, schedule, pipe, efficiency and stress settings. The shared form moves between this page and the sidebar, retaining one set of input IDs and values. Geometry attribution is in static/vendor/INDIA_SOURCE.md.
+
+## Multi-region update, 2 December 2026
+
+India Atlas now has four region markers, regional station search and zoom. Pump & Setup has a region selector and supported-date-window selector. All seven tabs, policies, timeline, recommendations and exports use the selected region. There are 178 source stations and 105 replayable stations; other stations remain in the inventory with reasons. Source files and saved experiments are preserved.
+
+## Weather update, 2 December 2026
+
+Policies & Schedule now includes future-day weather scenario planning through Open-Meteo. Plans use the draft station/settings and explicit groundwater reference, start at rest and are saved separately from historical replay. Forecast plans have their own hourly table and CSV/JSON exports. Historical recommendations retain their original twin/replay path. See WEATHER_FORECAST.md.

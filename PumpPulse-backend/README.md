@@ -6,7 +6,7 @@ Start **start.cmd**, then open **http://127.0.0.1:8765/**. Keep the server termi
 
 The main application is driven by one saved backend experiment. It combines:
 
-- All 36 Bengaluru well IDs, date coverage and observed-anchor counts.
+- Four regions: 178 source stations, 105 with supported complete-day replay windows, region-specific solar inputs and observation counts.
 - Four operating policies, daily delivery, energy, relative stress and shortfall exports.
 - Date/time selection, half-hour slider, playback and policy switching.
 - A dataset-linked 3D pump with external, X-ray, exploded, orbit, zoom and component inspection. If WebGL is unavailable, the well section remains usable.
@@ -17,6 +17,10 @@ The main application is driven by one saved backend experiment. It combines:
 The seven original conceptual pump designs are now available to the backend, including the default 3 HP submersible. None have manufacturer-verified curves. Select a model in Shared experiment settings or Pump Model Explorer. Surface designs enforce the assumed suction-lift limit. The local Three.js library was reused from the supplied HTML; no external CDN is required. Geometry is conceptual.
 
 Both **/** and **/demo** serve the same integrated dashboard. All original sidebar pages share the backend experiment and timeline; no embedded dashboard or separate client-side simulator is loaded.
+
+## Multi-region datasets
+
+Bengaluru, Hisar, Chandigarh and Delhi are connected. Choose a region in India Atlas or Pump & Setup, then a station and a supported date window. Reports shows source quality. See [DATASET_INTEGRATION.md](DATASET_INTEGRATION.md) for the full inventory, quarantined unassigned Hisar rows, confirmed signed-depth conventions and seasonal Chandigarh scenarios. New UTC solar files shift +05:30 to IST. The following alignment details describe the original Bengaluru input; telemetry is now interpolated only across valid gaps of up to six hours.
 
 ## Data and source assumptions
 
@@ -69,7 +73,7 @@ Old three-policy saved runs remain readable; run a new experiment to include P3.
 
 ## Architecture and verification
 
-server.py: HTTP and local static serving. data.py: source validation and alignment. engine.py: pump dynamics and four policies. service.py: validation, aggregation, persistence and exact-time lookup. robustness.py: paired uncertainty trials and storage. static/: connected UI, shared timeline, 3D twin and legacy copy. experiments.sqlite3: locally saved runs.
+server.py: HTTP and local static serving. data.py: public input API. dataset_store.py: region registry, source validation, coverage windows and alignment. engine.py: pump dynamics and four policies. service.py: validation, aggregation, persistence and exact-time lookup. robustness.py: paired uncertainty trials and storage. static/: connected UI, shared timeline, 3D twin and legacy copy. experiments.sqlite3: locally saved runs.
 
 Run python -m unittest test_backend test_unified_frontend test_parameters -v for model regression, time alignment, energy limits, validation, target stopping, daily reset, no future-solar dependence, reproducible uncertainty and persistence. Run python test_http.py with the server running for HTTP and export checks. Browser verification covers timeline/3D synchronisation, view modes, uncertainty execution and old-run compatibility.
 
@@ -89,7 +93,7 @@ POST /api/recommendations with experiment_id and date. GET /api/recommendations/
 
 ## Fully unified version 1.0
 
-All original sidebar pages share the backend experiment; no iframe or old demo simulator is loaded. GET /api/models supplies the original seven conceptual models; model_id selects one in simulation config. GET /api/capabilities explicitly reports absent sensors/forecast/bearing data. GET /api/fleet supplies actual stations and latest saved experiments. Recommended schedule can drive the original twin and ledger. See INTEGRATION.md.
+All original sidebar pages share the backend experiment; no iframe or old demo simulator is loaded. GET /api/models supplies the original seven conceptual models; model_id selects one in simulation config. GET /api/capabilities reports on-demand weather forecast support and absent live sensors, groundwater forecasting and bearing data. GET /api/fleet supplies actual stations and latest saved experiments. Recommended schedule can drive the original twin and ledger. See INTEGRATION.md.
 
 ## Parameter verification
 
@@ -98,3 +102,7 @@ See [the parameter audit](PARAMETER_AUDIT.md) for all 18 numeric fields, model/t
 ## Navigation
 
 The dashboard has seven main tabs: Overview, India Atlas, Pump & Setup, Simulation, Policies & Schedule, Results & Validation, and Reports. Related tools are grouped into section links. Standalone Live Monitoring, Bearing Analysis and Fleet Intelligence pages have been removed. Saved runs are in Overview and Reports. See NAVIGATION.md for the current workflow.
+
+## On-demand weather forecasts
+
+The Hourly schedule section also has an independent future-day forecast planner. It fetches Open-Meteo radiation at the selected station and uses a stated constant groundwater scenario. Historical experiments and recommendations remain separate. See [WEATHER_FORECAST.md](WEATHER_FORECAST.md) for intervals, persistence, API and limitations.

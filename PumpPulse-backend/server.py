@@ -8,6 +8,7 @@ from service import DEFAULTS, BOUNDS, simulate, history, load, state_at, station
 
 from robustness import challenge, load_challenge
 from recommendations import recommend, load_plan
+from weather import weather_plan, load_weather_plan, WeatherUnavailable
 
 ROOT=Path(__file__).resolve().parent
 slots=threading.BoundedSemaphore(2)
@@ -30,9 +31,10 @@ class Handler(BaseHTTPRequestHandler):
   u=urlsplit(self.path);p=u.path
   try:
    if p=='/api/health':return self.send(200,dict(status='ok',version='local-backend-1.1',stations=len(self.server.store.stations)))
-   if p=='/api/stations':return self.send(200,dict(stations=self.server.store.stations,assumptions=NOTES))
+   if p=='/api/stations':return self.send(200,dict(stations=self.server.store.stations,datasets=self.server.store.datasets,assumptions=NOTES))
+   if p=='/api/datasets':return self.send(200,dict(datasets=self.server.store.datasets,assumptions=NOTES))
    if p=='/api/models':return self.send(200,dict(models=list(MODELS.values())))
-   if p=='/api/capabilities':return self.send(200,dict(live_sensors=False,weather_forecast=False,bearing_recordings=False,historical_replay=True,hourly_planner=True,pump_models=len(MODELS)))
+   if p=='/api/capabilities':return self.send(200,dict(live_sensors=False,weather_forecast=True,weather_provider='Open-Meteo',weather_on_demand=True,groundwater_forecast=False,bearing_recordings=False,historical_replay=True,hourly_planner=True,pump_models=len(MODELS)))
    if p=='/api/fleet':
     latest={}
     for entry in station_history():
@@ -41,6 +43,13 @@ class Handler(BaseHTTPRequestHandler):
     return self.send(200,dict(stations=[dict(s,latest_experiment=latest.get(s['id'])) for s in self.server.store.stations]))
    if p=='/api/config':return self.send(200,dict(defaults=DEFAULTS,bounds=BOUNDS,pump='Illustrative 3 HP submersible'))
    if p=='/api/experiments':return self.send(200,dict(experiments=history()))
+   if p.startswith('/api/weather-plans/'):
+    parts=p.strip('/').split('/');saved=load_weather_plan(parts[2]) if len(parts) in (3,4) else None
+    if saved is None:return self.send(404,{'error':'Weather plan not found'})
+    if len(parts)==3:return self.send(200,saved)
+    if parts[3]!='schedule.csv':return self.send(404,{'error':'Unknown forecast export'})
+    buf=io.StringIO(newline='');w=csv.DictWriter(buf,fieldnames=list(saved['schedule'][0]));w.writeheader();w.writerows(saved['schedule'])
+    return self.send(200,buf.getvalue(),'text/csv; charset=utf-8','weather-plan-'+saved['date']+'.csv')
    if p.startswith('/api/recommendations/'):
     parts=p.strip('/').split('/');saved=load_plan(parts[2]) if len(parts) in (3,4) else None
     if saved is None:return self.send(404,{'error':'Hourly plan not found'})
@@ -63,7 +72,7 @@ class Handler(BaseHTTPRequestHandler):
     if table not in ('summary','daily','half_hourly','inputs'):return self.send(404,{'error':'Unknown export'})
     rows=item[table];buf=io.StringIO(newline='');w=csv.DictWriter(buf,fieldnames=list(rows[0]));w.writeheader();w.writerows(rows)
     return self.send(200,buf.getvalue(),'text/csv; charset=utf-8',table+'-'+parts[2]+'.csv')
-   files={'/':'index.html','/index.html':'index.html','/app.js':'app.js','/unified.js':'unified.js','/timeline.js':'timeline.js','/twin3d.js':'twin3d.js','/robustness.js':'robustness.js','/recommendations.js':'recommendations.js','/vendor/india-states.js':'vendor/india-states.js','/vendor/three.min.js':'vendor/three.min.js','/style.css':'style.css','/demo':'original-dashboard.html'}
+   files={'/':'index.html','/index.html':'index.html','/app.js':'app.js','/unified.js':'unified.js','/weather.js':'weather.js','/timeline.js':'timeline.js','/twin3d.js':'twin3d.js','/robustness.js':'robustness.js','/recommendations.js':'recommendations.js','/vendor/india-states.js':'vendor/india-states.js','/vendor/three.min.js':'vendor/three.min.js','/style.css':'style.css','/demo':'original-dashboard.html'}
    if p in files:
     f=ROOT/'static'/files[p];kind=mimetypes.guess_type(str(f))[0] or 'application/octet-stream'
     return self.send(200,f.read_bytes(),kind+'; charset=utf-8')
@@ -72,7 +81,7 @@ class Handler(BaseHTTPRequestHandler):
    traceback.print_exc();self.send(500,{'error':'Local server error. See terminal for details.'})
  def do_POST(self):
   if not self.allowed():return
-  if self.path not in ('/api/simulations','/api/robustness','/api/recommendations'):return self.send(404,{'error':'Route not found'})
+  if self.path not in ('/api/simulations','/api/robustness','/api/recommendations','/api/weather-plans'):return self.send(404,{'error':'Route not found'})
   if self.headers.get('Content-Type','').split(';')[0]!='application/json':return self.send(415,{'error':'Send application/json'})
   try:n=int(self.headers.get('Content-Length','0'))
   except ValueError:return self.send(400,{'error':'Invalid content length'})
@@ -85,8 +94,10 @@ class Handler(BaseHTTPRequestHandler):
     item=load(payload.get('experiment_id',''))
     if item is None:raise ValueError('Saved experiment not found')
     result=challenge(item,payload) if self.path=='/api/robustness' else recommend(item,payload)
+   elif self.path=='/api/weather-plans':result=weather_plan(self.server.store,payload)
    else:result=simulate(self.server.store,payload)
    self.send(201,result)
+  except WeatherUnavailable as e:self.send(502,{'error':str(e)})
   except (ValueError,TypeError,KeyError) as e:self.send(422,{'error':str(e)})
   except Exception:
    traceback.print_exc();self.send(500,{'error':'Simulation failed. See terminal for details.'})
